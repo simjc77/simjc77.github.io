@@ -1,0 +1,624 @@
+<title>AI 레이더</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: glass control room. Hero with a live working artifact, then a funnel ladder: free kit -> templates -> custom build -> care plan */
+:root{
+  --bg:#17161b;
+  --bg-2:#24222a;
+  --glass:rgba(255,255,255,.065);
+  --glass-strong:rgba(255,255,255,.12);
+  --line:rgba(255,255,255,.14);
+  --fg:#f5f3f9;
+  --muted:#b4afc1;
+  --accent:#a78bfa;
+  --accent-deep:#7c5cf0;
+  --accent-ink:#150e2a;
+  --news:#60a5fa; --git:#34d399; --tool:#f472b6; --warm:#fbbf24;
+  --font-display:"Sora","Noto Sans KR",system-ui,sans-serif;
+  --font-body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r-lg:28px; --r-md:20px; --r-sm:14px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.65;overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(42vmax 32vmax at 88% 2%, rgba(167,139,250,.32), transparent 60%),
+    radial-gradient(34vmax 28vmax at 2% 38%, rgba(96,165,250,.13), transparent 60%),
+    radial-gradient(40vmax 30vmax at 55% 112%, rgba(124,92,240,.24), transparent 60%),
+    linear-gradient(180deg,var(--bg-2),var(--bg));}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r-md);
+  backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 20px 50px rgba(0,0,0,.25)}
+h1,h2,h3{font-family:var(--font-display);line-height:1.28;margin:0;letter-spacing:-.02em;text-wrap:balance;font-weight:800}
+p{margin:0}
+a{color:inherit}
+.eyebrow{font-family:var(--font-display);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.85rem 1.35rem;border-radius:999px;font:inherit;font-weight:700;text-decoration:none;border:1px solid var(--line);cursor:pointer;transition:transform .25s,box-shadow .25s,background .25s;color:var(--fg);background:var(--glass)}
+.btn:hover{transform:translateY(-2px);background:var(--glass-strong)}
+.btn-primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn-primary:hover{background:var(--accent);box-shadow:0 10px 30px rgba(167,139,250,.45)}
+.btn-sm{padding:.55rem 1rem;font-size:.88rem}
+.btn-link{background:none;border:0;color:var(--muted);text-decoration:underline;padding:.4rem;font-size:.88rem}
+.btn-link:hover{background:none;color:var(--fg);transform:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.chip{display:inline-flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:700;padding:.22rem .65rem;border-radius:999px;background:var(--glass-strong);border:1px solid var(--line);color:var(--fg);white-space:nowrap}
+.sample{font-size:.78rem;color:var(--muted)}
+section{padding-block:64px}
+.sec-head{display:grid;gap:10px;margin-bottom:32px;max-width:44em}
+.sec-head h2{font-size:clamp(1.6rem,3.4vw,2.4rem)}
+.sec-head p{color:var(--muted)}
+
+/* announcement */
+.announce{font-size:.86rem;text-align:center;padding-block:8px;background:linear-gradient(90deg,rgba(124,92,240,.35),rgba(96,165,250,.25));border-bottom:1px solid var(--line)}
+.announce a{font-weight:700;color:var(--fg)}
+
+/* nav */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;padding-block:12px}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 10px 9px 20px;border-radius:999px}
+.logo{font-family:var(--font-display);font-weight:800;text-decoration:none;display:flex;align-items:center;gap:.55rem;letter-spacing:-.01em}
+.logo i{width:22px;height:22px;border-radius:50%;background:conic-gradient(from 200deg,var(--accent),var(--news),var(--git),var(--accent));box-shadow:0 0 18px rgba(167,139,250,.6)}
+.nav-links{display:flex;gap:22px;font-size:.92rem;color:var(--muted)}
+.nav-links a{text-decoration:none}.nav-links a:hover{color:var(--fg)}
+@media (max-width:860px){.nav-links{display:none}}
+
+/* hero */
+.hero{padding-block:40px 24px;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
+.hero h1{font-size:clamp(2.1rem,5vw,3.6rem);margin-block:14px 16px}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),#c4b5fd 50%,var(--news));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{color:var(--muted);font-size:1.06rem;max-width:33em}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.proof{display:flex;flex-wrap:wrap;gap:22px;margin-top:28px}
+.proof div b{display:block;font-family:var(--font-display);font-size:1.5rem;font-variant-numeric:tabular-nums}
+.proof div span{font-size:.8rem;color:var(--muted)}
+@media (max-width:940px){.hero{grid-template-columns:1fr}}
+
+/* live demo */
+.demo{padding:20px;border-radius:var(--r-lg);display:grid;gap:14px;min-width:0;position:relative}
+.demo-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.demo h3{font-size:1.1rem}
+.demo label{display:grid;gap:6px;font-size:.82rem;color:var(--muted)}
+.svc{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.svc button{font:inherit;font-size:.88rem;text-align:left;padding:.7rem .8rem;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18);color:var(--fg);cursor:pointer;display:flex;justify-content:space-between;gap:8px;transition:background .2s,border-color .2s}
+.svc button span{color:var(--muted);font-variant-numeric:tabular-nums}
+.svc button[aria-pressed="true"]{background:rgba(167,139,250,.22);border-color:var(--accent)}
+.len{display:flex;gap:8px;flex-wrap:wrap}
+.len button{font:inherit;font-size:.85rem;padding:.45rem .9rem;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.18);color:var(--muted);cursor:pointer}
+.len button[aria-pressed="true"]{background:var(--fg);color:var(--accent-ink);border-color:transparent;font-weight:700}
+.total{display:flex;justify-content:space-between;align-items:end;padding-top:12px;border-top:1px solid var(--line)}
+.total b{font-family:var(--font-display);font-size:2rem;font-variant-numeric:tabular-nums}
+.total small{color:var(--muted);font-size:.8rem}
+.demo-badge{position:absolute;top:-12px;right:18px;background:var(--git);color:#052e1f;font-weight:800;font-size:.72rem;padding:.3rem .7rem;border-radius:999px;box-shadow:0 6px 20px rgba(52,211,153,.4)}
+@media (max-width:420px){.svc{grid-template-columns:1fr}}
+
+/* industries strip */
+.strip{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding-block:20px 0}
+.strip span{font-size:.86rem;color:var(--muted);padding:.4rem .9rem;border-radius:999px;border:1px solid var(--line)}
+
+/* lead magnet */
+.magnet{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:34px;border-radius:var(--r-lg);background:linear-gradient(150deg,rgba(167,139,250,.22),rgba(255,255,255,.05) 60%)}
+.magnet h2{font-size:clamp(1.6rem,3.2vw,2.3rem);margin-block:10px 12px}
+.magnet ul{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.magnet li{display:grid;grid-template-columns:auto 1fr;gap:10px;font-size:.95rem}
+.magnet li::before{content:"✓";color:var(--git);font-weight:800}
+.kit{display:grid;gap:12px;align-content:center;min-width:0}
+.kit-cover{aspect-ratio:16/10;max-width:100%;border-radius:var(--r-md);border:1px solid var(--line);background:
+  radial-gradient(60% 80% at 20% 10%,rgba(167,139,250,.55),transparent 60%),
+  radial-gradient(60% 80% at 90% 90%,rgba(96,165,250,.4),transparent 60%),#1d1b24;display:grid;place-items:center;text-align:center;padding:16px}
+.kit-cover b{font-family:var(--font-display);font-size:clamp(1.2rem,2.6vw,1.7rem);display:block}
+.kit-cover span{font-family:var(--font-mono);font-size:.78rem;color:var(--muted)}
+.inline-form{display:flex;gap:8px;flex-wrap:wrap}
+.inline-form input{flex:1 1 200px;min-width:0;font:inherit;color:var(--fg);background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:999px;padding:.8rem 1.1rem}
+.consent{font-size:.78rem;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+.ok{font-size:.88rem;padding:10px 14px;border-radius:12px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.4)}
+@media (max-width:860px){.magnet{grid-template-columns:1fr;padding:22px}}
+
+/* ladder */
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.rung{padding:22px;display:flex;flex-direction:column;gap:10px;position:relative}
+.rung .lv{font-family:var(--font-mono);font-size:.74rem;color:var(--muted)}
+.rung h3{font-size:1.08rem}
+.rung .pr{font-family:var(--font-display);font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.rung p{color:var(--muted);font-size:.9rem;flex:1}
+.rung:nth-child(1){border-color:rgba(52,211,153,.45)}
+.rung:nth-child(4){border-color:rgba(167,139,250,.6);background:linear-gradient(170deg,rgba(167,139,250,.2),rgba(255,255,255,.05))}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--git),var(--accent))}
+@media (max-width:940px){.ladder{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.ladder{grid-template-columns:1fr}}
+
+/* store */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.filter{padding:.5rem 1rem;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--muted);font:inherit;font-size:.9rem;cursor:pointer}
+.filter:hover{color:var(--fg)}
+.filter[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:700}
+.store{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.item{padding:20px;display:flex;flex-direction:column;gap:12px;transition:transform .3s,background .3s;min-width:0}
+.item:hover{transform:translateY(-4px);background:var(--glass-strong)}
+.item-top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.tile{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:800;font-family:var(--font-display);flex:none}
+.g1{background:linear-gradient(135deg,#f472b6,#be185d)}.g2{background:linear-gradient(135deg,#60a5fa,#1d4ed8)}.g3{background:linear-gradient(135deg,#34d399,#047857)}
+.g4{background:linear-gradient(135deg,#fbbf24,#b45309)}.g5{background:linear-gradient(135deg,#a78bfa,#6d28d9)}.g6{background:linear-gradient(135deg,#fb7185,#9f1239)}
+.item h3{font-size:1.05rem}
+.item p{color:var(--muted);font-size:.9rem}
+.feat{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.84rem;color:var(--muted)}
+.feat li::before{content:"·";color:var(--accent);font-weight:800;margin-right:.45rem}
+.item-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.price{font-family:var(--font-display);font-weight:800;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.price s{font-size:.8rem;color:var(--muted);font-weight:500;margin-right:.35rem}
+.hot{color:var(--warm);border-color:rgba(251,191,36,.5)}
+.new{color:var(--git);border-color:rgba(52,211,153,.5)}
+@media (max-width:940px){.store{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.store{grid-template-columns:1fr}}
+
+/* packages */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.plan{padding:26px;display:flex;flex-direction:column;gap:14px}
+.plan.best{border-color:rgba(167,139,250,.65);background:linear-gradient(170deg,rgba(167,139,250,.22),rgba(255,255,255,.05));box-shadow:0 0 0 1px rgba(167,139,250,.3),0 24px 60px rgba(124,92,240,.25)}
+.plan h3{font-size:1.15rem;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.plan .price{font-size:2rem}
+.plan .price small{font-size:.85rem;color:var(--muted);font-weight:500}
+.plan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.92rem;color:var(--muted);flex:1}
+.plan li::before{content:"✓";color:var(--accent);font-weight:800;margin-right:.55rem}
+@media (max-width:940px){.plans{grid-template-columns:1fr}}
+
+/* news */
+.news-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.news-main{display:grid;gap:12px;min-width:0}
+.post{padding:18px;display:grid;gap:8px;transition:background .3s}
+.post:hover{background:var(--glass-strong)}
+.meta{display:flex;align-items:center;gap:10px;font-size:.78rem;color:var(--muted);flex-wrap:wrap}
+.cat{font-weight:700;padding:.15rem .55rem;border-radius:999px;font-size:.72rem;border:1px solid currentColor}
+.cat.news{color:var(--news)}.cat.git{color:var(--git)}.cat.tool{color:var(--tool)}
+.post h3{font-size:1rem}
+.post p{color:var(--muted);font-size:.9rem}
+.side{padding:20px;display:grid;gap:14px;align-content:start;min-width:0}
+.repo{display:grid;gap:3px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.repo:last-child{border-bottom:0;padding-bottom:0}
+.repo b{font-family:var(--font-mono);font-size:.86rem;font-weight:600;word-break:break-all}
+.repo span{font-size:.84rem;color:var(--muted)}
+.repo small{font-size:.75rem;color:var(--git);font-variant-numeric:tabular-nums}
+@media (max-width:860px){.news-grid{grid-template-columns:1fr}}
+
+/* reviews */
+.reviews{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.review{padding:22px;display:grid;gap:12px;align-content:start}
+.stars{color:var(--warm);letter-spacing:.1em}
+.review p{font-size:.95rem}
+.who{display:flex;gap:10px;align-items:center;font-size:.84rem;color:var(--muted)}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:.85rem}
+@media (max-width:900px){.reviews{grid-template-columns:1fr}}
+
+/* guarantee + faq */
+.gfaq{display:grid;grid-template-columns:.8fr 1.2fr;gap:20px;align-items:start}
+.guarantee{padding:28px;display:grid;gap:12px;border-color:rgba(52,211,153,.45)}
+.seal{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:1.05rem;color:#052e1f;background:radial-gradient(circle at 30% 30%,#a7f3d0,var(--git));box-shadow:0 0 30px rgba(52,211,153,.4)}
+.guarantee p{color:var(--muted);font-size:.93rem}
+.faq{display:grid;gap:10px}
+.faq details{padding:16px 20px}
+.faq summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--accent);font-family:var(--font-display);font-size:1.2rem;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin-top:10px;color:var(--muted);font-size:.93rem}
+@media (max-width:860px){.gfaq{grid-template-columns:1fr}}
+
+/* final cta */
+.final{padding:44px 32px;border-radius:var(--r-lg);text-align:center;display:grid;gap:16px;justify-items:center;background:linear-gradient(140deg,rgba(124,92,240,.4),rgba(96,165,250,.18))}
+.final h2{font-size:clamp(1.7rem,3.8vw,2.6rem)}
+.final p{color:var(--muted);max-width:36em}
+
+/* footer */
+footer{padding-block:40px 90px;border-top:1px solid var(--line);color:var(--muted);font-size:.84rem;display:grid;gap:18px}
+.foot-links{display:flex;gap:18px;flex-wrap:wrap}
+.foot-links a{text-decoration:none;color:var(--fg)}
+.foot-links a:first-child{font-weight:700}
+.biz{display:grid;gap:4px;line-height:1.7}
+
+/* floating chat */
+.float{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:25;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+
+/* checkout modal */
+.overlay{position:fixed;inset:0;z-index:40;background:rgba(10,8,16,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.modal{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:24px;border-radius:var(--r-lg);background:rgba(36,34,44,.92);display:grid;gap:16px}
+.steps{display:flex;gap:6px;font-size:.72rem;color:var(--muted);flex-wrap:wrap}
+.steps span{padding:.2rem .6rem;border-radius:999px;border:1px solid var(--line)}
+.steps span.on{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:700}
+.modal h3{font-size:1.25rem}
+.line{display:flex;justify-content:space-between;gap:12px;font-size:.95rem}
+.line b{font-variant-numeric:tabular-nums}
+.bump{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:14px;border-radius:14px;border:2px dashed var(--warm);background:rgba(251,191,36,.08);cursor:pointer}
+.bump input{width:20px;height:20px;margin-top:3px;accent-color:var(--warm)}
+.bump b{color:var(--warm)}
+.bump span{font-size:.88rem;color:var(--muted)}
+.sum{display:flex;justify-content:space-between;align-items:end;padding-top:12px;border-top:1px solid var(--line)}
+.sum b{font-family:var(--font-display);font-size:1.7rem;font-variant-numeric:tabular-nums}
+.offer{padding:16px;border-radius:16px;background:linear-gradient(160deg,rgba(167,139,250,.25),rgba(255,255,255,.04));border:1px solid rgba(167,139,250,.5);display:grid;gap:8px}
+.offer ul{margin:0;padding-left:1.1em;color:var(--muted);font-size:.9rem}
+.modal .acts{display:grid;gap:8px}
+.x{justify-self:end;background:none;border:0;color:var(--muted);font-size:1.4rem;cursor:pointer;line-height:1;margin:-6px -6px -10px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+
+<div class="announce"><div class="wrap">🎁 지금 무료: 바로 쓰는 AI 아티팩트 스타터킷 12종 · <a href="#free">받으러 가기 →</a></div></div>
+
+<header class="nav wrap">
+  <div class="nav-in glass">
+    <a class="logo" href="#top"><i></i>AI RADAR</a>
+    <nav class="nav-links">
+      <a href="#store">아티팩트 스토어</a><a href="#build">맞춤 제작</a><a href="#news">AI 뉴스</a><a href="#free">무료 자료</a><a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="#free">무료로 시작</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <div class="wrap hero">
+    <div>
+      <span class="eyebrow">AI Artifact Studio · Daily AI Briefing</span>
+      <h1>코딩 없이, <em>우리 가게 전용 AI 앱</em>을 하루 만에.</h1>
+      <p class="lead">견적 계산기, 예약 문진표, 리뷰 대시보드처럼 매장과 사무실에서 바로 쓰는 작은 웹앱을 AI로 만들어 드립니다. 링크 하나로 고객에게 보내면 끝이에요. 매일 업데이트되는 AI 뉴스와 GitHub 신기술도 함께 정리해요.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#store">아티팩트 둘러보기 →</a>
+        <a class="btn" href="#free">무료 스타터킷 받기</a>
+      </div>
+      <div class="proof">
+        <div><b>48종</b><span>바로 쓰는 템플릿</span></div>
+        <div><b>1일</b><span>평균 맞춤 제작 기간</span></div>
+        <div><b>4.9/5</b><span>구매자 만족도</span></div>
+      </div>
+      <p class="sample" style="margin-top:10px">숫자는 시안용 예시입니다.</p>
+    </div>
+
+    <div class="demo glass" aria-label="아티팩트 체험">
+      <span class="demo-badge">직접 눌러보세요</span>
+      <div class="demo-top"><div class="dots"><i></i><i></i><i></i></div><span class="chip">아티팩트 미리보기</span></div>
+      <h3>헤어살롱 시술 견적 계산기</h3>
+      <label>시술을 고르세요 (여러 개 가능)</label>
+      <div class="svc" id="svc">
+        <button data-p="25000" aria-pressed="true">커트 <span>25,000</span></button>
+        <button data-p="90000" aria-pressed="false">디지털펌 <span>90,000</span></button>
+        <button data-p="70000" aria-pressed="false">전체 염색 <span>70,000</span></button>
+        <button data-p="40000" aria-pressed="false">클리닉 <span>40,000</span></button>
+      </div>
+      <label>머리 길이</label>
+      <div class="len" id="len">
+        <button data-m="1" aria-pressed="true">숏</button>
+        <button data-m="1.2" aria-pressed="false">단발</button>
+        <button data-m="1.4" aria-pressed="false">어깨 아래</button>
+      </div>
+      <div class="total"><div><small>예상 금액</small><br><b id="tot">25,000원</b></div><a class="btn btn-primary btn-sm" href="#store">이 앱 내 가게용으로</a></div>
+    </div>
+  </div>
+
+  <div class="wrap strip" aria-label="대상 업종">
+    <span>헤어·뷰티</span><span>병원·의원</span><span>법률·세무</span><span>카페·식당</span><span>학원·코칭</span><span>쇼핑몰</span><span>1인 사업자</span>
+  </div>
+
+  <!-- LEAD MAGNET -->
+  <section id="free">
+    <div class="wrap">
+      <div class="magnet glass">
+        <div>
+          <span class="eyebrow">Free · 리드 마그넷</span>
+          <h2>바로 쓰는 AI 아티팩트 스타터킷 12종, 무료로 드려요</h2>
+          <p style="color:var(--muted)">복사해서 붙여넣기만 하면 내 업종용 앱이 만들어지는 프롬프트와 완성 예시 모음이에요.</p>
+          <ul>
+            <li>업종별 견적 계산기, 예약 문진표, 체크리스트 프롬프트 12개</li>
+            <li>Claude에서 아티팩트 만드는 법 10분 영상 가이드</li>
+            <li>만든 앱을 인스타그램, 카카오톡으로 공유하는 법</li>
+            <li>매주 월요일 AI 뉴스 브리핑 메일</li>
+          </ul>
+        </div>
+        <div class="kit">
+          <div class="kit-cover"><div><b>AI Artifact<br>Starter Kit</b><span>12 prompts · 1 video · v2026.12</span></div></div>
+          <form class="inline-form" id="lead-form" novalidate>
+            <input id="lead-email" type="email" placeholder="이메일 주소" aria-label="이메일 주소">
+            <button class="btn btn-primary" type="submit">무료로 받기</button>
+          </form>
+          <label class="consent" for="lead-agree"><input id="lead-agree" type="checkbox" checked> 개인정보 수집·이용(이메일, 자료 발송 목적, 구독 해지 시까지 보관)에 동의합니다.</label>
+          <div class="ok" id="lead-ok" hidden>시안이라 실제 발송은 되지 않아요. 공개할 때 메일 서비스와 연결합니다.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LADDER -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">How to start</span>
+        <h2>부담 없이 시작해서, 필요한 만큼 키우세요</h2>
+        <p>무료 자료로 감을 잡고, 템플릿으로 바로 써보고, 우리 가게에 꼭 맞는 앱이 필요할 때 맞춤 제작을 맡기면 됩니다.</p>
+      </div>
+      <div class="ladder">
+        <div class="rung glass"><span class="lv">STEP 1 · 무료</span><h3>스타터킷</h3><div class="pr">0원</div><p>프롬프트 12개로 직접 만들어 보기</p><div class="bar"><span style="width:25%"></span></div><a class="btn btn-sm" href="#free">받기</a></div>
+        <div class="rung glass"><span class="lv">STEP 2 · 템플릿</span><h3>완성형 아티팩트</h3><div class="pr">9,900원~</div><p>이름과 가격만 바꾸면 바로 쓰는 앱</p><div class="bar"><span style="width:50%"></span></div><a class="btn btn-sm" href="#store">스토어</a></div>
+        <div class="rung glass"><span class="lv">STEP 3 · 맞춤</span><h3>우리 가게 전용 제작</h3><div class="pr">39만원~</div><p>기획부터 디자인, 공유 링크까지 하루</p><div class="bar"><span style="width:75%"></span></div><a class="btn btn-sm" href="#build">패키지</a></div>
+        <div class="rung glass"><span class="lv">STEP 4 · 운영</span><h3>AI 운영 케어</h3><div class="pr">월 19만원</div><p>매달 새 앱 1개 + 수정 + AI 컨설팅</p><div class="bar"><span style="width:100%"></span></div><a class="btn btn-sm btn-primary" href="#build">상담</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORE -->
+  <section id="store">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Artifact Store</span>
+        <h2>지금 잘 팔리는 아티팩트</h2>
+        <p>모두 휴대폰에서 열리는 웹앱이에요. 구매하면 내 업종 이름, 가격, 색으로 바꾸는 방법까지 같이 드려요.</p>
+      </div>
+      <div class="filters" role="toolbar" aria-label="업종">
+        <button class="filter" data-f="all" aria-pressed="true">전체</button>
+        <button class="filter" data-f="beauty" aria-pressed="false">뷰티</button>
+        <button class="filter" data-f="pro" aria-pressed="false">병원·법률·세무</button>
+        <button class="filter" data-f="shop" aria-pressed="false">매장·쇼핑몰</button>
+        <button class="filter" data-f="growth" aria-pressed="false">마케팅·리드</button>
+      </div>
+      <div class="store" id="store-list"></div>
+      <p class="sample" style="margin-top:14px">상품 구성과 가격은 시안용 예시입니다. "구매하기"를 누르면 결제 흐름(추가 상품, 업그레이드 제안)을 미리 볼 수 있어요.</p>
+    </div>
+  </section>
+
+  <!-- PACKAGES -->
+  <section id="build">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">Custom Build</span>
+        <h2>우리 가게에 꼭 맞는 앱이 필요하다면</h2>
+        <p>30분 상담으로 필요한 기능을 정리하고, 하루 안에 첫 버전을 보내드려요. 수정은 2회까지 포함입니다.</p>
+      </div>
+      <div class="plans">
+        <div class="plan glass">
+          <h3>라이트</h3>
+          <div class="price">39만원<small> / 1개</small></div>
+          <ul><li>아티팩트 1개 맞춤 제작</li><li>업종 브랜딩 색상과 문구</li><li>공유 링크 + QR 코드</li><li>수정 2회</li></ul>
+          <button class="btn" data-buy="pkg-lite">상담 신청</button>
+        </div>
+        <div class="plan glass best">
+          <h3>비즈니스 <span class="chip">가장 많이 선택</span></h3>
+          <div class="price">99만원<small> / 3개</small></div>
+          <ul><li>아티팩트 3개 (예: 견적 + 예약 + 리뷰)</li><li>문의 내용을 카카오톡·메일로 받기</li><li>홈페이지에 붙이기</li><li>30일 무료 수정</li></ul>
+          <button class="btn btn-primary" data-buy="pkg-biz">상담 신청</button>
+        </div>
+        <div class="plan glass">
+          <h3>AI 운영 케어</h3>
+          <div class="price">월 19만원<small> / 3개월~</small></div>
+          <ul><li>매달 새 아티팩트 1개</li><li>기존 앱 수정 무제한</li><li>월 1회 AI 활용 컨설팅 (30분)</li><li>신규 AI 툴 도입 리포트</li></ul>
+          <button class="btn" data-buy="pkg-care">상담 신청</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEWS -->
+  <section id="news">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="eyebrow">AI News · GitHub</span>
+        <h2>이번 주 꼭 알아야 할 AI 소식</h2>
+      </div>
+      <div class="news-grid">
+        <div class="news-main">
+          <article class="post glass"><div class="meta"><span class="cat news">AI 뉴스</span><span>12.05</span><span>4분</span></div><h3>코딩 에이전트, 이제 '혼자 일하는 동료'가 되다</h3><p>작업을 맡기면 계획, 수정, 테스트까지 스스로 하는 에이전트가 늘고 있어요. 사장님에게 어떤 의미인지 정리했습니다.</p></article>
+          <article class="post glass"><div class="meta"><span class="cat tool">AI 서비스</span><span>12.04</span><span>3분</span></div><h3>대화로 만드는 웹앱, 아티팩트로 할 수 있는 일 7가지</h3><p>계산기, 퀴즈, 대시보드까지. 실제 매장에서 쓰이는 예시와 함께 소개해요.</p></article>
+          <article class="post glass"><div class="meta"><span class="cat git">GitHub 신기술</span><span>12.03</span><span>3분</span></div><h3>내 문서로 챗봇 만들기, 파일 5개면 충분한 RAG 템플릿</h3><p>PDF와 노션 문서를 검색하는 챗봇을 세 줄 설치로 띄우는 오픈소스를 써봤어요.</p></article>
+          <p class="sample">기사는 시안용 예시입니다.</p>
+        </div>
+        <aside class="side glass">
+          <h3 style="font-size:1.05rem">이번 주 GitHub 트렌드</h3>
+          <div class="repo"><b>agent-browser-kit</b><span>AI 에이전트가 웹페이지를 직접 조작하는 도구 모음</span><small>★ 이번 주 +4.1k</small></div>
+          <div class="repo"><b>tiny-rag</b><span>파일 몇 개로 내 문서 검색 챗봇 만들기</span><small>★ 이번 주 +2.7k</small></div>
+          <div class="repo"><b>local-voice-studio</b><span>PC에서 돌아가는 음성 합성과 받아쓰기</span><small>★ 이번 주 +1.9k</small></div>
+          <a class="btn btn-sm" href="#free">매주 메일로 받기</a>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head"><span class="eyebrow">Reviews</span><h2>먼저 써본 사장님들 이야기</h2></div>
+      <div class="reviews">
+        <div class="review glass"><div class="stars">★★★★★</div><p>"견적 계산기 링크를 인스타 프로필에 걸었더니, 가격 묻는 DM이 절반으로 줄었어요."</p><div class="who"><div class="av g1">K</div>헤어살롱 원장 · 서울 마포</div></div>
+        <div class="review glass"><div class="stars">★★★★★</div><p>"상담 전 문진표를 앱으로 받으니 첫 상담 시간이 20분 줄었습니다."</p><div class="who"><div class="av g2">L</div>법률사무소 실장 · 경기 성남</div></div>
+        <div class="review glass"><div class="stars">★★★★★</div><p>"리뷰 QR 대시보드 덕분에 한 달 만에 네이버 리뷰가 80개 늘었어요."</p><div class="who"><div class="av g4">P</div>카페 대표 · 부산 해운대</div></div>
+      </div>
+      <p class="sample" style="margin-top:12px">후기는 시안용 예시입니다. 실제 후기로 바꿔야 해요.</p>
+    </div>
+  </section>
+
+  <!-- GUARANTEE + FAQ -->
+  <section id="faq">
+    <div class="wrap gfaq">
+      <div class="guarantee glass">
+        <div class="seal">100%</div>
+        <h3>마음에 안 들면 다시 만들어 드려요</h3>
+        <p>맞춤 제작은 첫 시안을 보고 방향이 맞지 않으면 무료로 한 번 더 만들어 드립니다. 템플릿은 다운로드 전이라면 7일 안에 전액 환불돼요.</p>
+        <p class="sample">디지털 콘텐츠는 다운로드 후 청약철회가 제한될 수 있으며, 이 내용을 결제 전에 안내합니다.</p>
+      </div>
+      <div class="faq">
+        <details class="glass" open><summary>아티팩트가 뭔가요?</summary><p>AI와 대화하면서 만드는 작은 웹앱이에요. 설치 없이 링크로 열리고, 휴대폰에서도 잘 보여요. 계산기, 예약 문진표, 퀴즈, 대시보드 같은 것을 만들 수 있어요.</p></details>
+        <details class="glass"><summary>코딩을 하나도 몰라도 쓸 수 있나요?</summary><p>네. 템플릿은 글자와 가격만 바꾸면 되고, 맞춤 제작은 저희가 전부 만들어 드려요.</p></details>
+        <details class="glass"><summary>고객이 입력한 정보는 어디로 가나요?</summary><p>비즈니스 패키지부터 카카오톡이나 이메일로 받도록 연결해 드려요. 개인정보는 필요한 항목만 받도록 설계합니다.</p></details>
+        <details class="glass"><summary>세금계산서 발행이 되나요?</summary><p>사업자 고객은 결제 후 세금계산서를 발행해 드립니다.</p></details>
+        <details class="glass"><summary>환불은 어떻게 되나요?</summary><p>템플릿은 다운로드 전 7일 이내 전액 환불, 맞춤 제작은 작업 시작 전 전액 환불, 시작 후에는 진행 단계에 따라 부분 환불됩니다. 자세한 내용은 환불정책에서 확인하세요.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section>
+    <div class="wrap">
+      <div class="final glass">
+        <span class="eyebrow">Start today</span>
+        <h2>오늘 만든 앱이 내일 손님을 데려옵니다</h2>
+        <p>무료 스타터킷으로 먼저 만들어 보세요. 막히면 언제든 맞춤 제작으로 이어갈 수 있어요.</p>
+        <div class="ctas" style="justify-content:center;margin-top:4px">
+          <a class="btn btn-primary" href="#free">무료 스타터킷 받기</a>
+          <a class="btn" href="#build">맞춤 제작 상담</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <div class="foot-links"><a href="#faq">개인정보처리방침</a><a href="#faq">이용약관</a><a href="#faq">환불정책</a><a href="#free">뉴스레터</a></div>
+  <div class="biz">
+    <span>상호 AI RADAR (가칭) · 대표자 ○○○ · 사업자등록번호 000-00-00000</span>
+    <span>통신판매업신고 제0000-서울○○-0000호 · 주소 서울특별시 ○○구 ○○로 00</span>
+    <span>고객센터 hello@airadar.kr · 카카오톡 채널 @AI레이더 · 평일 10:00~18:00</span>
+    <span>© 2026 AI RADAR. 사업자 정보는 공개 전에 실제 정보로 바꿉니다.</span>
+  </div>
+</footer>
+
+<a class="btn btn-primary float" href="#build">💬 상담하기</a>
+
+<div class="overlay" id="ov" hidden>
+  <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="m-title" id="modal"></div>
+</div>
+
+<script>
+/* ---------- 아티팩트 상품 목록 (샘플) ---------- */
+const ITEMS = [
+  {id:"salon-quote", f:"beauty", tile:"g1", ic:"₩", tag:["hot","인기"], name:"헤어·네일 시술 견적 계산기", desc:"시술과 길이를 고르면 예상 금액이 바로 나와요. 가격 문의 DM을 줄여줍니다.", feat:["시술·옵션 무제한 추가","인스타 프로필 링크용","예약 버튼 연결"], price:19900, was:29000},
+  {id:"clinic-form", f:"pro", tile:"g2", ic:"✚", tag:["new","신규"], name:"병원 사전 문진표", desc:"내원 전에 증상과 복용 약을 받아 대기 시간을 줄입니다.", feat:["진료과별 질문 세트","작성 완료 화면 안내","의료광고 표현 점검 메모"], price:29000},
+  {id:"law-intake", f:"pro", tile:"g5", ic:"⚖", tag:null, name:"법률 상담 사전 접수 폼", desc:"사건 유형별 질문으로 상담 전 핵심 정보를 정리해 받습니다.", feat:["이혼·형사·민사 분기","상담 예상 비용 안내","개인정보 동의 포함"], price:29000},
+  {id:"tax-calc", f:"pro", tile:"g4", ic:"%", tag:null, name:"종합소득세 간이 계산기", desc:"매출과 경비만 넣으면 예상 세액 범위를 보여주고 상담으로 이어줍니다.", feat:["업종별 경비율 프리셋","결과 화면에 상담 버튼","면책 문구 포함"], price:19900},
+  {id:"review-qr", f:"shop", tile:"g3", ic:"★", tag:["hot","인기"], name:"리뷰 QR 이벤트 대시보드", desc:"테이블 QR로 리뷰 참여를 받고, 참여 수를 한눈에 봅니다.", feat:["룰렛 경품 이벤트","오늘·이번 주 참여 집계","네이버·카카오 리뷰 링크"], price:39000},
+  {id:"menu-board", f:"shop", tile:"g6", ic:"☕", tag:null, name:"모바일 메뉴판 & 가격표", desc:"사진과 가격을 넣으면 매장 분위기에 맞는 메뉴판이 됩니다.", feat:["품절 표시","영어 메뉴 전환","QR 코드 생성"], price:9900},
+  {id:"lead-quiz", f:"growth", tile:"g5", ic:"?", tag:["hot","인기"], name:"진단 퀴즈형 리드 수집기", desc:"\"내 피부 타입은?\" 같은 퀴즈로 연락처를 모으는 마케팅 앱이에요.", feat:["질문 10개까지","결과별 맞춤 상품 추천","연락처 수집 + 동의"], price:39000},
+  {id:"caption-gen", f:"growth", tile:"g1", ic:"#", tag:["new","신규"], name:"인스타 캡션 & 해시태그 생성기", desc:"업종과 오늘의 이야기만 넣으면 게시글 문구 3개를 만들어 줍니다.", feat:["톤 선택 (친근·전문)","해시태그 30개 추천","Claude 연동"], price:29000},
+  {id:"kpi-board", f:"growth", tile:"g2", ic:"▦", tag:null, name:"매출·예약 KPI 대시보드", desc:"월별 매출, 예약, 재방문율을 입력하면 그래프로 정리됩니다.", feat:["엑셀 붙여넣기","전월 대비 자동 계산","직원 공유 링크"], price:49000},
+];
+const PKG = {
+  "pkg-lite":{name:"맞춤 제작 · 라이트", price:390000},
+  "pkg-biz":{name:"맞춤 제작 · 비즈니스", price:990000},
+  "pkg-care":{name:"AI 운영 케어 (첫 달)", price:190000},
+};
+/* ---------- 퍼널 제안 ---------- */
+const BUMP = {name:"프롬프트 원본 + 수정 가이드 영상", price:4900, desc:"이 앱을 만든 프롬프트 원문과, 색·문구·기능을 직접 바꾸는 15분 영상을 같이 드려요."};
+const UPSELL = {name:"업종 올인원 번들 (아티팩트 5종)", price:59000, was:139000, list:["견적 계산기 + 문진표 + 리뷰 QR + 메뉴판 + 퀴즈","업종 색상으로 한 번에 맞춤","신규 템플릿 3개월 무료 업데이트"]};
+const DOWNSELL = {name:"번들 라이트 (아티팩트 2종 추가)", price:24900, list:["지금 상품과 잘 맞는 앱 2개를 골라 추가","업데이트 1개월"]};
+
+const won = n => n.toLocaleString("ko-KR")+"원";
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* store */
+const list = document.getElementById("store-list");
+let F = "all";
+function renderStore(){
+  list.innerHTML = ITEMS.filter(i=>F==="all"||i.f===F).map(i=>`
+    <article class="item glass">
+      <div class="item-top"><div class="tile ${i.tile}">${i.ic}</div>${i.tag?`<span class="chip ${i.tag[0]}">${i.tag[1]}</span>`:""}</div>
+      <h3>${esc(i.name)}</h3>
+      <p>${esc(i.desc)}</p>
+      <ul class="feat">${i.feat.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+      <div class="item-foot"><span class="price">${i.was?`<s>${won(i.was)}</s>`:""}${won(i.price)}</span><button class="btn btn-primary btn-sm" data-buy="${i.id}">구매하기</button></div>
+    </article>`).join("");
+}
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{
+  F=b.dataset.f;
+  document.querySelectorAll(".filter").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  renderStore();
+}));
+renderStore();
+
+/* hero demo */
+const svc=document.getElementById("svc"), len=document.getElementById("len"), tot=document.getElementById("tot");
+function calc(){
+  const base=[...svc.querySelectorAll('[aria-pressed="true"]')].reduce((s,b)=>s+ +b.dataset.p,0);
+  const m=+len.querySelector('[aria-pressed="true"]').dataset.m;
+  const cut=svc.querySelector('[data-p="25000"]').getAttribute("aria-pressed")==="true"?25000:0;
+  tot.textContent=won(Math.round((cut+(base-cut)*m)/1000)*1000);
+}
+svc.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"));calc();});
+len.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;len.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));calc();});
+calc();
+
+/* lead form */
+document.getElementById("lead-form").addEventListener("submit",e=>{e.preventDefault();document.getElementById("lead-ok").hidden=false;});
+
+/* checkout funnel: 주문 → 범프 → 업셀 → (거절 시) 다운셀 → 완료 */
+const ov=document.getElementById("ov"), modal=document.getElementById("modal");
+let cart=null, lastFocus=null;
+function steps(n){
+  const names=["주문","추가 제안","완료"];
+  return `<div class="steps">${names.map((s,i)=>`<span class="${i===n?"on":""}">${i+1}. ${s}</span>`).join("")}</div>`;
+}
+function open(html){modal.innerHTML=`<button class="x" aria-label="닫기" data-close>×</button>`+html;ov.hidden=false;const f=modal.querySelector("button.btn, input");f&&f.focus();}
+function close(){ov.hidden=true;lastFocus&&lastFocus.focus();}
+function stepOrder(){
+  const isPkg=!!PKG[cart.id];
+  const total=cart.price+(cart.bump?BUMP.price:0);
+  open(`${steps(0)}
+    <h3 id="m-title">${esc(cart.name)}</h3>
+    <div class="line"><span>상품 금액</span><b>${won(cart.price)}</b></div>
+    ${isPkg?`<p class="sample">맞춤 제작은 상담 후 최종 금액이 확정되고, 지금은 예약금만 결제하는 흐름으로 연결할 수 있어요.</p>`:`
+    <label class="bump" for="bump"><input type="checkbox" id="bump" ${cart.bump?"checked":""}>
+      <div><b>네, 추가할게요! +${won(BUMP.price)}</b><br><strong>${esc(BUMP.name)}</strong><br><span>${esc(BUMP.desc)}</span></div></label>`}
+    <div class="sum"><span>결제 금액</span><b id="sumv">${won(total)}</b></div>
+    <p class="sample">디지털 상품 특성상 다운로드 후에는 청약철회가 제한될 수 있습니다.</p>
+    <div class="acts"><button class="btn btn-primary" data-go="pay">결제하기 (시안)</button></div>`);
+  const bx=document.getElementById("bump");
+  bx&&bx.addEventListener("change",()=>{cart.bump=bx.checked;document.getElementById("sumv").textContent=won(cart.price+(cart.bump?BUMP.price:0));});
+}
+function stepUpsell(){
+  open(`${steps(1)}
+    <span class="eyebrow">잠깐만요, 이 화면에서만 드리는 제안</span>
+    <h3 id="m-title">${esc(UPSELL.name)}</h3>
+    <div class="offer"><div class="price"><s>${won(UPSELL.was)}</s>${won(UPSELL.price)}</div><ul>${UPSELL.list.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div class="acts"><button class="btn btn-primary" data-go="up-yes">번들로 업그레이드 (+${won(UPSELL.price)})</button><button class="btn-link" data-go="up-no">괜찮아요, 지금 상품만 받을게요</button></div>`);
+}
+function stepDownsell(){
+  open(`${steps(1)}
+    <span class="eyebrow">부담되셨다면</span>
+    <h3 id="m-title">${esc(DOWNSELL.name)}</h3>
+    <div class="offer"><div class="price">${won(DOWNSELL.price)}</div><ul>${DOWNSELL.list.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div class="acts"><button class="btn btn-primary" data-go="down-yes">2종만 추가할게요</button><button class="btn-link" data-go="done">아니요, 괜찮아요</button></div>`);
+}
+function stepDone(){
+  const extra=(cart.bump?BUMP.price:0)+(cart.up?UPSELL.price:0)+(cart.down?DOWNSELL.price:0);
+  open(`${steps(2)}
+    <h3 id="m-title">주문 흐름 미리보기 완료</h3>
+    <div class="line"><span>${esc(cart.name)}</span><b>${won(cart.price)}</b></div>
+    ${cart.bump?`<div class="line"><span>${esc(BUMP.name)}</span><b>${won(BUMP.price)}</b></div>`:""}
+    ${cart.up?`<div class="line"><span>${esc(UPSELL.name)}</span><b>${won(UPSELL.price)}</b></div>`:""}
+    ${cart.down?`<div class="line"><span>${esc(DOWNSELL.name)}</span><b>${won(DOWNSELL.price)}</b></div>`:""}
+    <div class="sum"><span>합계</span><b>${won(cart.price+extra)}</b></div>
+    <p class="sample">시안이라 실제 결제는 되지 않아요. 공개할 때 토스페이먼츠 같은 결제 서비스와 연결합니다.</p>
+    <div class="acts"><button class="btn" data-close>닫기</button></div>`);
+}
+document.addEventListener("click",e=>{
+  const buy=e.target.closest("[data-buy]");
+  if(buy){
+    lastFocus=buy;
+    const id=buy.dataset.buy, it=ITEMS.find(i=>i.id===id)||PKG[id];
+    cart={id,name:it.name,price:it.price,bump:false,up:false,down:false};
+    stepOrder();return;
+  }
+  const go=e.target.closest("[data-go]");
+  if(go){
+    const g=go.dataset.go;
+    if(g==="pay") (PKG[cart.id]?stepDone:stepUpsell)();
+    else if(g==="up-yes"){cart.up=true;stepDone();}
+    else if(g==="up-no") stepDownsell();
+    else if(g==="down-yes"){cart.down=true;stepDone();}
+    else stepDone();
+    return;
+  }
+  if(e.target.closest("[data-close]")||e.target===ov) close();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!ov.hidden)close();});
+</script>
